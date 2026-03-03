@@ -1,0 +1,922 @@
+# Session 20 – Cloud Platforms (AWS/Azure)
+
+**Duration:** 2 Hours Theory + 2 Hours Lab  
+
+**Module:** DevOps - Cloud Computing
+
+---
+
+## Learning Objectives
+
+- Understand cloud computing models and benefits
+- Learn AWS core services and architecture
+- Explore Azure equivalents and services
+- Master cloud deployment and management
+- Practice provisioning cloud resources
+
+---
+
+## 1. Introduction to Cloud Computing
+
+### What is Cloud Computing?
+
+**Definition:**
+
+Cloud computing delivers IT resources (servers, storage, databases, networking) securely over the internet with pay-as-you-go pricing. (1-Liner)
+
+**Key Characteristics:**
+
+- On-demand self-service (Provision resources without human interaction)
+- Broad network access (Available securely over the internet)
+- Resource pooling (Providers share infrastructure securely among tenants)
+- Rapid elasticity (Scale resources up or down seamlessly)
+- Measured service (pay-as-you-go) (Pay only for exact consumption)
+
+### Service Models
+
+**1. IaaS (Infrastructure as a Service)**
+
+- Virtual machines
+- Storage
+- Networks
+- Examples: AWS EC2, Azure VMs, Google Compute Engine
+
+**2. PaaS (Platform as a Service)**
+
+- Application hosting
+- Database management
+- Development tools
+- Examples: AWS Elastic Beanstalk, Azure App Service, Heroku
+
+**3. SaaS (Software as a Service)**
+
+- Complete applications
+- Managed by provider
+- Examples: Gmail, Salesforce, Microsoft 365
+
+### Deployment Models
+
+**1. Public Cloud**
+
+- Shared infrastructure
+- Cost-effective
+- Scalable
+- Examples: AWS, Azure, GCP
+
+**2. Private Cloud**
+
+- Dedicated infrastructure
+- More control
+- Higher cost
+- On-premises or hosted
+
+**3. Hybrid Cloud**
+
+- Mix of public and private
+- Flexibility
+- Workload optimization
+
+**4. Multi-Cloud**
+
+- Multiple cloud providers
+- Avoid vendor lock-in
+- Best-of-breed services
+
+---
+
+## 2. AWS (Amazon Web Services)
+
+### AWS Global Infrastructure
+
+**Components:**
+
+- **Regions:** Geographic locations (30+ globally)
+- **Availability Zones:** Isolated data centers within region
+- **Edge Locations:** CDN endpoints for CloudFront
+
+**Example:**
+
+```
+Region: us-east-1 (N. Virginia)
+├── AZ: us-east-1a
+├── AZ: us-east-1b
+├── AZ: us-east-1c
+└── AZ: us-east-1d
+```
+
+### Core AWS Services
+
+### 1. EC2 (Elastic Compute Cloud)
+
+**1-Liner: Rentable virtual servers operating within the AWS Cloud.**
+
+**Instance Types:**
+
+- **General Purpose:** t3, t2, m5
+- **Compute Optimized:** c5, c6
+- **Memory Optimized:** r5, x1
+- **Storage Optimized:** i3, d2
+- **GPU:** p3, g4
+
+**Launch EC2 Instance (GUI - AWS Console):**
+1. Search **EC2** and click **Launch Instance**.
+2. **Name:** Enter server name (e.g., MyWebServer).
+3. **AMI:** Select an OS image (e.g., Amazon Linux 2023).
+4. **Instance Type:** Select `t2.micro`.
+5. **Key Pair:** Click "Create new key pair", download the `.pem` file.
+6. **Network:** Check "Allow SSH traffic" and "Allow HTTP traffic".
+7. Click **Launch Instance**.
+
+**Launch EC2 Instance (CLI):**
+
+```bash
+# Create key pair
+aws ec2 create-key-pair \
+  --key-name my-key \
+  --query 'KeyMaterial' \
+  --output text > my-key.pem
+
+chmod 400 my-key.pem
+
+# Launch instance
+aws ec2 run-instances \
+  --image-id ami-0c55b159cbfafe1f0 \
+  --instance-type t2.micro \
+  --key-name my-key \
+  --security-group-ids sg-xxxxxxxx \
+  --subnet-id subnet-xxxxxxxx \
+  --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=MyServer}]'
+
+# List instances
+aws ec2 describe-instances \
+  --filters "Name=tag:Name,Values=MyServer" \
+  --query 'Reservations[*].Instances[*].[InstanceId,[State.Name](http://State.Name),PublicIpAddress]'
+
+# Stop instance
+aws ec2 stop-instances --instance-ids i-xxxxxxxxx
+
+# Terminate instance
+aws ec2 terminate-instances --instance-ids i-xxxxxxxxx
+```
+
+### 2. S3 (Simple Storage Service)
+
+**1-Liner: Infinitely scalable object storage for flat files (images, backups) inside 'buckets'.**
+
+**Features:**
+
+- Unlimited storage
+- 11 9's durability
+- Storage classes (Standard, IA, Glacier)
+- Versioning
+- Lifecycle policies
+
+**S3 Operations (GUI - AWS Console):**
+1. Search **S3** and select **Create bucket**.
+2. Provide a globally unique bucket name.
+3. Keep **Block all public access** checked (unless hosting a website).
+4. Click **Create bucket**.
+5. Click your new bucket -> **Upload** -> Select files -> **Upload**.
+
+**S3 Operations (CLI):**
+
+```bash
+# Create bucket
+aws s3 mb s3://my-unique-bucket-name
+
+# Upload file
+aws s3 cp file.txt s3://my-bucket/
+
+# Upload directory
+aws s3 sync ./local-dir s3://my-bucket/remote-dir
+
+# List objects
+aws s3 ls s3://my-bucket/
+
+# Download file
+aws s3 cp s3://my-bucket/file.txt ./
+
+# Delete file
+aws s3 rm s3://my-bucket/file.txt
+
+# Delete bucket
+aws s3 rb s3://my-bucket --force
+```
+
+**Storage Classes:**
+
+- **S3 Standard:** Frequent access
+- **S3 Intelligent-Tiering:** Auto-optimize
+- **S3 Standard-IA:** Infrequent access
+- **S3 One Zone-IA:** Single AZ storage
+- **S3 Glacier:** Long-term archive
+- **S3 Glacier Deep Archive:** Lowest cost
+
+### 3. RDS (Relational Database Service)
+
+**1-Liner: Fully managed SQL databases handling backups and patching automatically.**
+
+**Supported Engines:**
+
+- MySQL
+- PostgreSQL
+- MariaDB
+- Oracle
+- SQL Server
+- Aurora (AWS proprietary)
+
+**Create RDS Instance (GUI - AWS Console):**
+1. Search **RDS** -> **Create database**.
+2. Select **Standard create** and an Engine (e.g., MySQL).
+3. Select **Free tier** template.
+4. Setup Master username and Password.
+5. In Connectivity, choose your VPC and whether it needs Public Access.
+6. Click **Create database**.
+
+**Create RDS Instance (CLI):**
+
+```bash
+aws rds create-db-instance \
+  --db-instance-identifier mydb \
+  --db-instance-class db.t3.micro \
+  --engine mysql \
+  --master-username admin \
+  --master-user-password MyPassword123 \
+  --allocated-storage 20 \
+  --vpc-security-group-ids sg-xxxxxxxx
+
+# List instances
+aws rds describe-db-instances \
+  --query 'DBInstances[*].[DBInstanceIdentifier,Engine,DBInstanceStatus]'
+
+# Create snapshot
+aws rds create-db-snapshot \
+  --db-instance-identifier mydb \
+  --db-snapshot-identifier mydb-snapshot-$(date +%Y%m%d)
+
+# Delete instance
+aws rds delete-db-instance \
+  --db-instance-identifier mydb \
+  --skip-final-snapshot
+```
+
+### 4. VPC (Virtual Private Cloud)
+
+**1-Liner: Your private, logically isolated network partition in the AWS cloud.**
+
+**Components:**
+
+- Subnets (public/private)
+- Route tables
+- Internet Gateway (IGW) - Allows resources within a public subnet straight access to the Internet.
+- NAT Gateway - Allows resources in a completely private subnet to download patches securely from the internet, without allowing outside access IN.
+- Security Groups
+- Network ACLs
+
+**Create VPC (GUI - AWS Console):**
+1. Search **VPC** -> **VPC Dashboard** -> **Create VPC**.
+2. Select **VPC and more** for the visual creation wizard.
+3. Enter Name tag (e.g., MyVPC) and IPv4 CIDR (e.g., 10.0.0.0/16).
+4. Select 2 Availability Zones and necessary public/private subnets.
+5. Click **Create VPC**.
+
+**Create VPC (CLI):**
+
+```bash
+# Create VPC
+aws ec2 create-vpc \
+  --cidr-block 10.0.0.0/16 \
+  --tag-specifications 'ResourceType=vpc,Tags=[{Key=Name,Value=MyVPC}]'
+
+# Create subnet
+aws ec2 create-subnet \
+  --vpc-id vpc-xxxxxxxx \
+  --cidr-block 10.0.1.0/24 \
+  --availability-zone us-east-1a
+
+# Create internet gateway
+aws ec2 create-internet-gateway \
+  --tag-specifications 'ResourceType=internet-gateway,Tags=[{Key=Name,Value=MyIGW}]'
+
+# Attach to VPC
+aws ec2 attach-internet-gateway \
+  --internet-gateway-id igw-xxxxxxxx \
+  --vpc-id vpc-xxxxxxxx
+```
+
+### 5. IAM (Identity and Access Management)
+
+**1-Liner: Granular authentication and authorization control over all your AWS resources.**
+
+**Components:**
+
+- Users
+- Groups
+- Roles
+- Policies
+
+**Create IAM User (GUI - AWS Console):**
+1. Search **IAM** -> **Users** -> **Add users**.
+2. Enter User name and check **Provide user access to the AWS Management Console**.
+3. Under Permissions, click **Attach policies directly** (e.g., AdministratorAccess).
+4. Click **Create user** and copy the login credentials.
+
+**Create IAM User (CLI):**
+
+```bash
+# Create user
+aws iam create-user --user-name john
+
+# Create policy
+cat > policy.json << 'EOF'
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "s3:*",
+      "Resource": "*"
+    }
+  ]
+}
+EOF
+
+# Attach policy
+aws iam put-user-policy \
+  --user-name john \
+  --policy-name S3FullAccess \
+  --policy-document [file://policy.json](file://policy.json)
+
+# Create access key
+aws iam create-access-key --user-name john
+```
+
+### 6. Lambda
+
+**1-Liner: Serverless compute executing code securely milliseconds after an event without managing infrastructure.**
+
+**Features:**
+
+- Event-driven execution
+- Auto-scaling
+- Pay per request
+- Multiple runtimes (Python, Node.js, Java, etc.)
+
+**Create Lambda Function (GUI - AWS Console):**
+1. Search **Lambda** -> **Create function**.
+2. Select **Author from scratch**.
+3. Enter Function name and select a Runtime (e.g., Node.js 20.x).
+4. Click **Create function**.
+5. Write your code under Code Source, click **Deploy**, then **Test**.
+
+**Create Lambda Function (CLI):**
+
+```bash
+# Create function code
+cat > index.js << 'EOF'
+exports.handler = async (event) => {
+    return {
+        statusCode: 200,
+        body: JSON.stringify('Hello from Lambda!')
+    };
+};
+EOF
+
+# Zip code
+zip [function.zip](http://function.zip) index.js
+
+# Create function
+aws lambda create-function \
+  --function-name my-function \
+  --runtime nodejs18.x \
+  --role arn:aws:iam::ACCOUNT_ID:role/lambda-role \
+  --handler index.handler \
+  --zip-file fileb://[function.zip](http://function.zip)
+
+# Invoke function
+aws lambda invoke \
+  --function-name my-function \
+  --payload '{"key": "value"}' \
+  response.json
+
+cat response.json
+```
+
+### 7. ECS/EKS (Container Services)
+
+**ECS (Elastic Container Service):**
+
+- AWS container orchestration
+- Fargate (serverless) or EC2 launch types
+
+**EKS (Elastic Kubernetes Service):**
+
+- Managed Kubernetes
+- Full Kubernetes compatibility
+
+### 8. CloudWatch
+
+**1-Liner: Powerful monitoring and management service aggregating metrics, logs, and creating alarms.**
+
+**Features:**
+
+- Metrics collection
+- Log aggregation
+- Alarms
+- Dashboards
+
+**CloudWatch (GUI - AWS Console):**
+1. Search **CloudWatch**.
+2. Go to **Metrics** -> **All metrics** to visualize usage.
+3. Go to **Alarms** -> **Create Alarm** to set up billing or CPU alerts based on limits.
+
+**CloudWatch Commands (CLI):**
+
+```bash
+# Put custom metric
+aws cloudwatch put-metric-data \
+  --namespace "MyApp" \
+  --metric-name "RequestCount" \
+  --value 100
+
+# Create alarm
+aws cloudwatch put-metric-alarm \
+  --alarm-name cpu-high \
+  --alarm-description "Alert when CPU exceeds 80%" \
+  --metric-name CPUUtilization \
+  --namespace AWS/EC2 \
+  --statistic Average \
+  --period 300 \
+  --threshold 80 \
+  --comparison-operator GreaterThanThreshold
+
+# Get logs
+aws logs get-log-events \
+  --log-group-name /aws/lambda/my-function \
+  --log-stream-name latest
+```
+
+---
+
+## 3. Microsoft Azure
+
+### Azure Global Infrastructure
+
+**Components:**
+
+- **Regions:** 60+ regions globally
+- **Availability Zones:** Isolated within regions
+- **Resource Groups:** Logical containers mapping related resources together.
+
+### Core Azure Services
+
+### 1. Virtual Machines (Azure VM)
+
+**1-Liner: Azure's rentable virtual processors scaling instantly inside their cloud.**
+
+**Create VM (GUI - Azure Portal):**
+1. Search **Virtual machines** -> **Create** -> **Azure virtual machine**.
+2. Select Resource Group, Name, Region, and Image (OS).
+3. Set Admin credentials (SSH key or Password).
+4. Review ports to open (e.g., SSH, HTTP).
+5. Click **Review + create** -> **Create**.
+
+**Create VM (CLI):**
+
+```bash
+# Create resource group
+az group create \
+  --name myResourceGroup \
+  --location eastus
+
+# Create VM
+az vm create \
+  --resource-group myResourceGroup \
+  --name myVM \
+  --image Ubuntu2204 \
+  --size Standard_B1s \
+  --admin-username azureuser \
+  --generate-ssh-keys
+
+# Open port
+az vm open-port \
+  --resource-group myResourceGroup \
+  --name myVM \
+  --port 80
+
+# Get IP
+az vm list-ip-addresses \
+  --resource-group myResourceGroup \
+  --name myVM
+
+# Stop VM
+az vm stop \
+  --resource-group myResourceGroup \
+  --name myVM
+
+# Delete VM
+az vm delete \
+  --resource-group myResourceGroup \
+  --name myVM --yes
+```
+
+### 2. Blob Storage
+
+**1-Liner: Azure's equivalent to S3, securely housing infinite unstructured data arrays.**
+
+**Blob Storage Operations (GUI - Azure Portal):**
+1. Search **Storage accounts** -> **Create**. Fill required basics.
+2. Inside the created storage space, click **Containers** in the left menu.
+3. Click **+ Container** and assign a name.
+4. Select the container -> **Upload** to add files graphically.
+
+**Azure Equivalent to S3 (CLI):**
+
+```bash
+# Create storage account
+az storage account create \
+  --name mystorageaccount \
+  --resource-group myResourceGroup \
+  --location eastus \
+  --sku Standard_LRS
+
+# Create container
+az storage container create \
+  --name mycontainer \
+  --account-name mystorageaccount
+
+# Upload blob
+az storage blob upload \
+  --container-name mycontainer \
+  --file file.txt \
+  --name file.txt \
+  --account-name mystorageaccount
+
+# List blobs
+az storage blob list \
+  --container-name mycontainer \
+  --account-name mystorageaccount
+
+# Download blob
+az storage blob download \
+  --container-name mycontainer \
+  --name file.txt \
+  --file downloaded.txt \
+  --account-name mystorageaccount
+```
+
+### 3. Azure SQL Database
+
+**1-Liner: Fully managed SQL Server directly embedded in Azure.**
+
+**SQL Database (GUI - Azure Portal):**
+1. Search **SQL databases** -> **Create**.
+2. Select Resource Group, name the Database.
+3. Create a **New server** configuring login constraints.
+4. Choose **Review + create** -> **Create**.
+
+**Managed SQL Server (CLI):**
+
+```bash
+# Create SQL server
+az sql server create \
+  --name myserver \
+  --resource-group myResourceGroup \
+  --location eastus \
+  --admin-user myadmin \
+  --admin-password MyPassword123!
+
+# Create database
+az sql db create \
+  --resource-group myResourceGroup \
+  --server myserver \
+  --name mydb \
+  --service-objective S0
+
+# Get connection string
+az sql db show-connection-string \
+  --client [ado.net](http://ado.net) \
+  --name mydb \
+  --server myserver
+```
+
+### 4. Azure Kubernetes Service (AKS)
+
+**Managed Kubernetes**
+
+```bash
+# Create AKS cluster
+az aks create \
+  --resource-group myResourceGroup \
+  --name myAKSCluster \
+  --node-count 2 \
+  --enable-addons monitoring \
+  --generate-ssh-keys
+
+# Get credentials
+az aks get-credentials \
+  --resource-group myResourceGroup \
+  --name myAKSCluster
+
+# Verify
+kubectl get nodes
+```
+
+### 5. Azure Functions
+
+**1-Liner: Azure's event-triggered Serverless executing equivalent to AWS Lambda.**
+
+**Serverless compute (like AWS Lambda) (CLI):**
+
+```bash
+# Create function app
+az functionapp create \
+  --resource-group myResourceGroup \
+  --consumption-plan-location eastus \
+  --runtime node \
+  --runtime-version 18 \
+  --functions-version 4 \
+  --name myfunctionapp \
+  --storage-account mystorageaccount
+```
+
+---
+
+## 4. AWS vs Azure Comparison
+
+| Service Type | AWS | Azure |
+| --- | --- | --- |
+| **Compute** | EC2 | Virtual Machines |
+| **Object Storage** | S3 | Blob Storage |
+| **Block Storage** | EBS | Managed Disks |
+| **Database** | RDS | SQL Database |
+| **NoSQL** | DynamoDB | Cosmos DB |
+| **Containers** | ECS/EKS | AKS |
+| **Serverless** | Lambda | Functions |
+| **CDN** | CloudFront | CDN |
+| **DNS** | Route 53 | DNS |
+| **Load Balancer** | ELB/ALB | Load Balancer |
+| **Networking** | VPC | Virtual Network |
+| **IAM** | IAM | Active Directory |
+| **Monitoring** | CloudWatch | Monitor |
+| **Message Queue** | SQS | Queue Storage |
+
+### Modern CI/CD Tooling & Integration
+These native services automate the building, testing, and deployment (CI/CD pipelines) of your code. (1-Liner)
+
+- **AWS CodePipeline / CodeBuild:** AWS's native complete DevOps pipeline tools. (GUI configurable).
+- **Azure DevOps Services:** Microsoft's comprehensive suite for pipelines, boards, and artifacts.
+- **Third Party Alternatives:** GitHub Actions, Jenkins, GitLab CI.
+
+---
+
+## 5. Cloud Best Practices
+
+### AWS Well-Architected Framework
+A crucial philosophy defining best practices evaluated across 6 pillars: 
+1. **Operational Excellence** (Automate and run systems effectively)
+2. **Security** (Protecting data and systems tightly)
+3. **Reliability** (Recovering from failures automatically)
+4. **Performance Efficiency** (Using computing resources adaptively)
+5. **Cost Optimization** (Getting the return on investment)
+6. **Sustainability** (Minimizing environmental footprint)
+
+### Cost Optimization
+
+**1. Right-Sizing**
+Ensure instances match required utilization levels to prevent overpaying. (1-Liner)
+
+```bash
+# AWS - Get instance recommendations
+aws compute-optimizer get-ec2-instance-recommendations
+```
+
+**2. Reserved Instances**
+
+- 1-year or 3-year commitment
+- Up to 75% savings
+- Best for steady workloads
+
+**3. Spot Instances**
+
+- Up to 90% discount
+- Can be interrupted
+- Good for batch jobs
+
+**4. Auto-Scaling**
+
+```bash
+# AWS - Create auto-scaling group
+aws autoscaling create-auto-scaling-group \
+  --auto-scaling-group-name my-asg \
+  --launch-template LaunchTemplateName=my-template \
+  --min-size 1 \
+  --max-size 10 \
+  --desired-capacity 2 \
+  --vpc-zone-identifier "subnet-xxx,subnet-yyy"
+```
+
+### Security
+
+**1. Principle of Least Privilege**
+Default deny permissions granting only critical strict roles for functionality. (1-Liner)
+
+- Grant minimum permissions
+- Use roles over access keys
+- Regular permission audits
+
+**2. Encryption**
+
+- Encrypt data at rest
+- Encrypt data in transit
+- Use managed encryption keys
+
+**3. Network Security**
+
+- Use security groups
+- Private subnets for databases
+- VPN or Direct Connect
+
+**4. Monitoring and Logging**
+
+- Enable CloudTrail/Activity Log
+- Set up alerts
+- Regular security audits
+
+### Reliability
+
+**1. Multi-AZ Deployment**
+Deploying across multiple zones to survive data-center interruptions fluidly. (1-Liner)
+
+```bash
+# AWS RDS with Multi-AZ
+aws rds create-db-instance \
+  --db-instance-identifier mydb \
+  -- multi-az \
+  --engine mysql \
+  --db-instance-class db.t3.small
+```
+
+**2. Backups**
+
+- Automated snapshots
+- Cross-region replication
+- Disaster recovery plan
+
+**3. Load Balancing**
+
+```bash
+# AWS - Create Application Load Balancer
+aws elbv2 create-load-balancer \
+  --name my-alb \
+  --subnets subnet-xxx subnet-yyy \
+  --security-groups sg-xxx
+```
+
+---
+
+## 6. Infrastructure as Code on Cloud
+
+### Terraform for AWS
+
+```hcl
+provider "aws" {
+  region = "us-east-1"
+}
+
+resource "aws_instance" "web" {
+  ami           = "ami-0c55b159cbfafe1f0"
+  instance_type = "t2.micro"
+  
+  tags = {
+    Name = "WebServer"
+  }
+}
+
+resource "aws_s3_bucket" "data" {
+  bucket = "my-data-bucket"
+}
+
+output "instance_ip" {
+  value = aws_instance.web.public_ip
+}
+```
+
+### Terraform for Azure
+
+```hcl
+provider "azurerm" {
+  features {}
+}
+
+resource "azurerm_resource_group" "main" {
+  name     = "myResourceGroup"
+  location = "East US"
+}
+
+resource "azurerm_virtual_machine" "main" {
+  name                  = "myVM"
+  location              = azurerm_resource_group.main.location
+  resource_group_name   = azurerm_resource_group.main.name
+  vm_size               = "Standard_B1s"
+}
+```
+
+### Deploying Terraform config locally (CLI Core Commands)
+
+1. `terraform init` - Initializes the working directory and downloads necessary Cloud provider plugins. 
+2. `terraform plan` - Compares your code to existing infrastructure and presents precisely what will be changed safely.
+3. `terraform apply` - Executes the changes explicitly directly into your AWS or Azure Cloud.
+4. `terraform destroy` - Clears/removes everything governed by the code.
+
+---
+
+## Lab Assignments
+
+### Lab 1: Launch EC2 Instance
+
+```bash
+# Install AWS CLI
+pip install awscli
+
+# Configure
+aws configure
+
+# Create security group
+aws ec2 create-security-group \
+  --group-name web-sg \
+  --description "Web server security group"
+
+# Allow SSH and HTTP
+aws ec2 authorize-security-group-ingress \
+  --group-name web-sg \
+  --protocol tcp \
+  --port 22 \
+  --cidr 0.0.0.0/0
+
+aws ec2 authorize-security-group-ingress \
+  --group-name web-sg \
+  --protocol tcp \
+  --port 80 \
+  --cidr 0.0.0.0/0
+
+# Launch instance
+aws ec2 run-instances \
+  --image-id ami-0c55b159cbfafe1f0 \
+  --instance-type t2.micro \
+  --security-groups web-sg
+
+# SSH to instance
+ssh -i my-key.pem ec2-user@PUBLIC_IP
+```
+
+### Lab 2: S3 Static Website
+
+```bash
+# Create bucket
+aws s3 mb s3://my-website-bucket
+
+# Enable website hosting
+aws s3 website s3://my-website-bucket/ \
+  --index-document index.html
+
+# Upload files
+echo "<h1>Hello from S3!</h1>" > index.html
+aws s3 cp index.html s3://my-website-bucket/
+
+# Make public
+aws s3api put-bucket-policy \
+  --bucket my-website-bucket \
+  --policy file://policy.json
+```
+
+### Lab 3: Deploy to Azure VM
+
+```bash
+# Install Azure CLI
+curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash
+
+# Login
+az login
+
+# Create VM
+az vm create \
+  --resource-group lab-rg \
+  --name labVM \
+  --image Ubuntu2204 \
+  --admin-username azureuser \
+  --generate-ssh-keys
+
+# Install web server
+az vm run-command invoke \
+  --resource-group lab-rg \
+  --name labVM \
+  --command-id RunShellScript \
+  --scripts "sudo apt update && sudo apt install -y nginx"
+```
+
+---
+
+## Summary
+
+Cloud computing delivers on-demand computing resources over the internet with pay-as-you-go pricing. Major providers AWS and Azure offer comprehensive services including compute (EC2/VMs), storage (S3/Blob), databases (RDS/SQL), containers (ECS/AKS), and serverless (Lambda/Functions). Cloud benefits include scalability, cost efficiency, global reach, reliability, and enterprise-grade security. Best practices include right-sizing resources, using reserved instances for predictable workloads, implementing multi-AZ deployments for reliability, encrypting data, following least privilege principle, and automating with Infrastructure as Code. Understanding cloud services is fundamental for modern DevOps, enabling rapid infrastructure provisioning, auto-scaling, and global application deployment.
